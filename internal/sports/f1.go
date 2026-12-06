@@ -127,16 +127,19 @@ func getF1Weather(ctx context.Context, lat, long string) map[string]string {
 }
 
 func fetchLiveF1(ctx context.Context) F1Race {
-	resp, err := network.FetchSecureWithContext(ctx, "https://api.jolpi.ca/ergast/f1/current/next.json")
+	resp, err := network.FetchSecureConUA(ctx, "https://api.jolpi.ca/ergast/f1/current/next.json", network.UAHomedash)
 	if err != nil {
 		if resp != nil && resp.Body != nil {
 			resp.Body.Close()
 		}
+		// Sin este log, un 403 de la API se veia como "no hay carreras" y nadie sabia por que.
+		log.Printf("[F1] no pude traer la proxima carrera: %v", err)
 		return F1Race{GrandPrix: "Sin carreras"}
 	}
 	defer resp.Body.Close()
 	var data ergastResponse
 	if err := json.NewDecoder(resp.Body).Decode(&data); err != nil || len(data.MRData.RaceTable.Races) == 0 {
+		log.Printf("[F1] la API respondio pero no trajo carreras (err=%v)", err)
 		return F1Race{GrandPrix: "Sin carreras"}
 	}
 	race := data.MRData.RaceTable.Races[0]
@@ -198,7 +201,7 @@ func FetchF1Standings(ctx context.Context) (F1Standings, error) {
 	// 1. Pilotos
 	go func() {
 		defer wg.Done()
-		resp, err := network.FetchSecureWithContext(ctx, "https://api.jolpi.ca/ergast/f1/current/driverStandings.json")
+		resp, err := network.FetchSecureConUA(ctx, "https://api.jolpi.ca/ergast/f1/current/driverStandings.json", network.UAHomedash)
 		if err != nil {
 			errD = err
 			return
@@ -245,7 +248,7 @@ func FetchF1Standings(ctx context.Context) (F1Standings, error) {
 	// 2. Constructores
 	go func() {
 		defer wg.Done()
-		resp, err := network.FetchSecureWithContext(ctx, "https://api.jolpi.ca/ergast/f1/current/constructorStandings.json")
+		resp, err := network.FetchSecureConUA(ctx, "https://api.jolpi.ca/ergast/f1/current/constructorStandings.json", network.UAHomedash)
 		if err != nil {
 			errC = err
 			return

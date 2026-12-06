@@ -191,7 +191,24 @@ def main():
             pg.evaluate("() => { document.querySelectorAll('.custom-modal').forEach(m => m.classList.remove('active')); }")
             pg.wait_for_timeout(600)
 
-        # ---------- 4. feriados ----------
+        # ---------- 4. F1 ----------
+        print("\n  --- F1 ---")
+        f1 = pg.evaluate("""() => {
+          const grid = document.querySelector('.f1grid');
+          const times = [...document.querySelectorAll('.f1-time')].map(e => e.innerText.trim());
+          const gp = document.querySelector('.f1grid') ? (document.querySelector('.f1grid').previousElementSibling || {}).innerText : null;
+          return {hay: !!grid, n: times.length, times, gp: (gp||'').slice(0,60)};
+        }""")
+        if f1['hay']:
+            t.check("el bloque de F1 esta y trae sesiones", f1['n'] > 0, f"{f1['n']} sesiones")
+            sin_hora = [x for x in f1['times'] if not x]
+            t.check("todas las sesiones tienen hora", not sin_hora,
+                    f"horas: {f1['times'][:6]}" if not sin_hora else f"sin hora: {sin_hora}")
+        else:
+            # fin de temporada: current/next viene vacio y el bloque no se pinta
+            print("  (sin bloque F1: puede ser fin de temporada)")
+
+        # ---------- 5. feriados ----------
         print("\n  --- feriados ---")
         fer = pg.evaluate("""() => {
           const b = document.querySelector('.ferbadge');

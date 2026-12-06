@@ -119,7 +119,25 @@ func FetchSecure(targetURL string) (*http.Response, error) {
 	return FetchSecureWithContext(context.Background(), targetURL)
 }
 
+// Cada fuente tiene su mania con el User-Agent, y son OPUESTAS:
+//
+//   - ESPN (futbol) devuelve 403 si el UA no parece un navegador.
+//   - Jolpica (F1) devuelve 403 si el UA ES un navegador: bloquea a los scrapers que se
+//     disfrazan. Con "homedash/1.0" responde 200.
+//
+// Por eso el UA se elige por request y no global. El default sigue siendo el de navegador
+// para no tocar las fuentes que ya andaban.
+const (
+	UANavegador = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+	UAHomedash  = "homedash/1.0 (+https://home.cronix.com.ar)"
+)
+
 func FetchSecureWithContext(ctx context.Context, targetURL string) (*http.Response, error) {
+	return FetchSecureConUA(ctx, targetURL, UANavegador)
+}
+
+// FetchSecureConUA es igual pero con el User-Agent que le pidas. Ver UAHomedash.
+func FetchSecureConUA(ctx context.Context, targetURL, ua string) (*http.Response, error) {
 	u, err := url.Parse(targetURL)
 	if err != nil {
 		return nil, err
@@ -133,7 +151,7 @@ func FetchSecureWithContext(ctx context.Context, targetURL string) (*http.Respon
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
+	req.Header.Set("User-Agent", ua)
 	req.Header.Set("Accept", "application/json, text/plain, */*")
 
 	resp, err := DefaultClient.Do(req)
