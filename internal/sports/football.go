@@ -189,6 +189,14 @@ func fetchLiveMatches(ctx context.Context, url string) []MatchData {
 	return liveMatches
 }
 
+// ventanaResultado: cuanto tiempo un partido FINAL sigue siendo "el partido del equipo".
+//
+// Sin esto el scoring le da el default (2000) a todo lo que ya paso, y si no hay otro
+// partido del equipo ese default gana igual: un Rosario Central-Boca del domingo 22:00
+// seguia en el panel el lunes a la noche, 24 h despues. 12 h alcanza para ver el resultado
+// a la manana siguiente sin que quede pegado todo el dia.
+const ventanaResultado = 12 * time.Hour
+
 func GetSportsDataForUser(teamName string) UserSportsData {
 	all := GetSportsData()
 	searchName := common.NormalizeName(teamName)
@@ -224,6 +232,12 @@ func GetSportsDataForUser(teamName string) UserSportsData {
 		}
 
 		if matchTeam {
+			// Un partido ya terminado no es "el proximo partido". Ver ventanaResultado.
+			if f.Status == "FINAL" && !f.RawDate.IsZero() &&
+				time.Since(f.RawDate) > ventanaResultado {
+				continue
+			}
+
 			// Scoring: LIVE (0) > HOY (10) > PROXIMOS (según fecha)
 			statusScore := 2000
 			if f.Status == "LIVE" {

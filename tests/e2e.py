@@ -181,9 +181,17 @@ def main():
         # Los modales se disparan con un CLICK real: el boton tiene hx-get con
         # hx-trigger="click delay:10ms", asi que llamar abrirModalPartidos() por JS solo
         # abre el modal y htmx nunca pide los datos (quedaba el placeholder de 202 B).
+        # El bloque de F1 y su boton "Posiciones" solo existen si hay una carrera proxima:
+        # current/next viene vacio al terminar la temporada. No es una falla.
+        botones = pg.evaluate("() => [...document.querySelectorAll('button')].map(b => b.innerText.trim())")
+        tiene_f1 = any("Posiciones" in b for b in botones)
+
         for nombre, selector, cont, minimo in (
                 ("partidos", "button:has-text('Partidos del día')", "#partidos-content", 800),
                 ("F1", "button:has-text('Posiciones')", "#f1-content", 800)):
+            if nombre == "F1" and not tiene_f1:
+                print("  (sin bloque F1: fin de temporada, no hay boton Posiciones)")
+                continue
             pg.locator(selector).first.click()
             pg.wait_for_timeout(5000)
             n = pg.evaluate(f"() => (document.querySelector('{cont}')||{{}}).innerHTML?.length || 0")
@@ -191,7 +199,20 @@ def main():
             pg.evaluate("() => { document.querySelectorAll('.custom-modal').forEach(m => m.classList.remove('active')); }")
             pg.wait_for_timeout(600)
 
-        # ---------- 4. F1 ----------
+        # ---------- 4. futbol ----------
+        print("\n  --- futbol ---")
+        fut = pg.evaluate("""() => {
+          const t = document.body.innerText;
+          return {n_a: t.includes('N/A'), sin: t.includes('Sin partidos próximos'),
+                  boca: t.includes('Boca')};
+        }""")
+        # Cuando no hay partido, el handler devuelve Team=buscado y Opponent="N/A": la
+        # tarjeta se pintaba igual ("Boca vs N/A"). Ahora el template chequea Opponent.
+        t.check("no hay tarjeta de partido vacia (N/A)", not fut['n_a'])
+        if fut['sin']:
+            print("  (sin partidos proximos: correcto, no inventa uno)")
+
+        # ---------- 5. F1 ----------
         print("\n  --- F1 ---")
         f1 = pg.evaluate("""() => {
           const grid = document.querySelector('.f1grid');
@@ -208,7 +229,7 @@ def main():
             # fin de temporada: current/next viene vacio y el bloque no se pinta
             print("  (sin bloque F1: puede ser fin de temporada)")
 
-        # ---------- 5. feriados ----------
+        # ---------- 6. feriados ----------
         print("\n  --- feriados ---")
         fer = pg.evaluate("""() => {
           const b = document.querySelector('.ferbadge');
@@ -226,7 +247,7 @@ def main():
                 'Paso a la Inmortalidad' not in texto and '…' not in texto,
                 texto[:60])
 
-        # ---------- 5. estadisticas (Umami) ----------
+        # ---------- 7. estadisticas (Umami) ----------
         print("\n  --- estadisticas (Umami) ---")
         # El script vive en el head de cada PAGINA COMPLETA. /weather es un fragmento htmx
         # (arranca con <div>, sin <head>), asi que no lo lleva: el head lo pone la pagina
@@ -251,7 +272,7 @@ def main():
                     f"{len(pedidos)} pedido(s)")
             pgx.close()
 
-        # ---------- 5. sin oklch ----------
+        # ---------- 8. sin oklch ----------
         print("\n  --- sin oklch (WebView <= 110) ---")
         if not fallbacks:
             t.check("hay fallbacks definidos para oklch", False,

@@ -191,7 +191,7 @@
           {{else if eq .NextMatch.Match.Status "FINAL"}}<span class="chip fin">Final</span>
           {{else}}<span class="chip g">{{.NextMatch.Match.Date}}</span>{{end}}
           <button class="mini-btn" hx-get="/partidos-del-dia" hx-target="#partidos-content" hx-swap="innerHTML" onclick="togglePartidosModal()">Partidos</button></div>
-        {{if .ShowFootball}}{{if .NextMatch.Match.Team}}
+        {{if .ShowFootball}}{{if ne .NextMatch.Match.Opponent "N/A"}}
         <div class="match" style="display:flex;align-items:center;gap:10px">
           {{if .NextMatch.Match.TeamCrest}}<img src="{{.NextMatch.Match.TeamCrest}}" style="width:38px;height:38px;object-fit:contain;flex:none" alt="" loading="lazy">{{end}}
           <span style="font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{.NextMatch.Match.Team}}</span>

@@ -166,7 +166,7 @@
       {{else if eq .NextMatch.Match.Status "FINAL"}}<span class="chip fin">Final</span>
       {{else}}<span class="lbl">{{.NextMatch.Match.Date}}</span>{{end}}</div>
     <div class="body">
-      {{if .ShowFootball}}{{if .NextMatch.Match.Team}}
+      {{if .ShowFootball}}{{if ne .NextMatch.Match.Opponent "N/A"}}
       {{if or (eq .NextMatch.Match.Status "LIVE") (eq .NextMatch.Match.Status "FINAL")}}
       <div style="display:flex;flex-direction:column;gap:7px">
         <span style="display:flex;align-items:center;gap:8px;min-width:0">

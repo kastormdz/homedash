@@ -393,7 +393,7 @@
                 hx-trigger="click delay:10ms" onclick="abrirModalPartidos()">Partidos del día</button>
         <span class="count">fútbol · F1 · UFC</span></div>
       {{if .ShowFootball}}
-      {{if .NextMatch.Match.Team}}
+      {{if ne .NextMatch.Match.Opponent "N/A"}}
       <div class="sport">
         <div class="main">
           <div class="match">
